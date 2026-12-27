@@ -7,7 +7,7 @@ Run [ehbom](https://github.com/EmbedHarbor/ehbom) on a CycloneDX JSON or SPDX JS
 
 ## Check a pull request
 
-Save this workflow as `.github/workflows/sbom.yml`. Replace `sbom.cdx.json` with the file in your repository.
+Save this workflow as `.github/workflows/sbom.yml`. For a first run, copy [the synthetic example](https://github.com/EmbedHarbor/ehbom-action/blob/main/tests/author.json) to `sbom.cdx.json` in your repository root. The workflow checks the format of this file on each pull request.
 
 ```yaml
 name: Check SBOM
@@ -27,12 +27,29 @@ jobs:
         id: verify
         with:
           sbom: sbom.cdx.json
-          profile: all
+          profile: format
 ```
 
 Use the published action in consumer repositories. Pin it to a reviewed full commit SHA when you need an immutable reference. Keep the workflow on `pull_request` with read-only permissions and use a trusted, fixed file path. The action needs no token, write access, repository secrets or EmbedHarbor account.
 
-For a first run, copy [tests/author.json](tests/author.json) into your repository as `sbom.cdx.json`. With `profile: format` the file returns **ALLOW**. With `profile: all` the decision is **BLOCK**, with nine failed checks, four warnings and two items for review. Run `ehbom validate sbom.cdx.json --profile all` locally for the details. See the [CLI walkthrough](https://github.com/EmbedHarbor/ehbom/blob/main/docs/walkthrough.md) for interactive repair and undo.
+With the example file, open the job summary and look for **ALLOW** and **Format VALID**. To check your own SBOM, replace `sbom.cdx.json` with its path.
+
+## Try all profiles in advisory mode
+
+Replace the validation step above with this step to review CISA, BSI and CRA findings before enforcing a decision.
+
+```yaml
+      - uses: EmbedHarbor/ehbom-action@v1
+        id: verify
+        with:
+          sbom: sbom.cdx.json
+          profile: all
+          fail-on-block: 'false'
+```
+
+The same example now returns **BLOCK**, with nine failed checks, four warnings and two items for review. The step succeeds and `steps.verify.outputs.gate` still reports `BLOCK`. A HOLD or an execution error still fails the step. Run `ehbom validate sbom.cdx.json --profile all` locally for details. See the [CLI walkthrough](https://github.com/EmbedHarbor/ehbom/blob/main/docs/walkthrough.md) for interactive repair and undo.
+
+To enforce the result, remove `fail-on-block`. If you omit both settings, the action runs all profiles and fails the step on BLOCK.
 
 ## Inputs
 
@@ -93,6 +110,10 @@ To retain only the JSON summary for one day, replace the validation step above w
 Linux, macOS and Windows on x64 and ARM64 require Bash and Python 3.10+ (`python` on Windows, `python3` elsewhere). No Python packages are required. Use isolated runners for untrusted pull requests. A self-hosted runner must allow execution in its temporary directory and HTTPS access to GitHub release assets.
 
 Each invocation downloads the matching [ehbom v0.1.1 archive](https://github.com/EmbedHarbor/ehbom/releases/tag/v0.1.1). It verifies the SHA-256 digest against [checksums shipped with the action](SHA256SUMS) before extracting the executable. Maintainers verify the signed release provenance when updating these pins. Validation then runs locally using standard input. The SBOM is never included in a network request.
+
+## Track releases
+
+Which SBOM revision did a product version capture? [Explore the release inventory workflow](https://embedharbor.com/solutions/sbom-lifecycle-management/?utm_source=github&utm_medium=referral&utm_campaign=ehbom&utm_content=action_teams). The action runs independently and keeps the SBOM on the runner.
 
 ## Contribute
 

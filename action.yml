@@ -1,5 +1,5 @@
 name: "ehbom SBOM Validator"
-description: "Check CycloneDX or SPDX files with ehbom, enforce a validation gate and export a JSON summary or optional SARIF."
+description: "Check CycloneDX and SPDX SBOMs on pull requests. See the result in the job summary and keep the inventory on your runner."
 author: EmbedHarbor
 branding:
   icon: check-square
