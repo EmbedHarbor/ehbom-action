@@ -1,0 +1,7 @@
+ehbom-action
+Copyright 2026 EmbedHarbor contributors
+
+This GitHub Action downloads ehbom v0.1.1 at runtime. The ehbom project
+and the synthetic author example in tests/author.json are available at
+https://github.com/EmbedHarbor/ehbom under the Apache License 2.0.
+The CLI's third-party notices and licenses are included in its archives.

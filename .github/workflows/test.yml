@@ -1,0 +1,82 @@
+name: Validate action
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mac-arm:
+        description: Include hosted macOS ARM64 runners
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Action on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.mac-arm && '["ubuntu-latest","ubuntu-24.04-arm","macos-15-intel","macos-15","windows-2025","windows-11-arm"]' || '["ubuntu-latest","ubuntu-24.04-arm","macos-15-intel","windows-2025","windows-11-arm"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test input, gate and integrity checks
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B -m unittest discover -s tests -v
+          else
+            python3 -B -m unittest discover -s tests -v
+          fi
+      - name: Pass format validation
+        id: allowed
+        uses: ./
+        with:
+          sbom: tests/author.json
+          profile: format
+      - name: Require a failure for a blocked SBOM
+        id: blocked
+        uses: ./
+        continue-on-error: true
+        with:
+          sbom: tests/author.json
+      - name: Collect reports without enforcing BLOCK
+        id: report
+        uses: ./
+        with:
+          sbom: tests/author.json
+          profile: all
+          fail-on-block: 'false'
+          sarif: 'true'
+      - name: Validate an invalid SPDX document
+        id: invalid
+        uses: ./
+        with:
+          sbom: tests/invalid.spdx.json
+          fail-on-block: 'false'
+          sarif: 'true'
+      - name: Check decisions, counts and SARIF output
+        shell: bash
+        env:
+          INVALID_REPORT: ${{ steps.invalid.outputs.report-path }}
+          INVALID_SARIF: ${{ steps.invalid.outputs.sarif-path }}
+          ALLOWED_GATE: ${{ steps.allowed.outputs.gate }}
+          ALLOWED_CODE: ${{ steps.allowed.outputs.exit-code }}
+          BLOCKED_OUTCOME: ${{ steps.blocked.outcome }}
+          REPORT_GATE: ${{ steps.report.outputs.gate }}
+          REPORT_CODE: ${{ steps.report.outputs.exit-code }}
+          REPORT_PATH: ${{ steps.report.outputs.report-path }}
+          SARIF_PATH: ${{ steps.report.outputs.sarif-path }}
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -I tests/check_outputs.py
+          else
+            python3 -I tests/check_outputs.py
+          fi
+          git diff --exit-code

@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+*.sarif
+.env*
+.DS_Store

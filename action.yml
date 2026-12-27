@@ -1,0 +1,55 @@
+name: "ehbom SBOM Validator"
+description: "Check CycloneDX or SPDX files with ehbom, enforce a validation gate and export a JSON summary or optional SARIF."
+author: EmbedHarbor
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  sbom:
+    description: "One regular SBOM file relative to the checked-out workspace."
+    required: true
+  profile:
+    description: "all, format, cisa, bsi, cra or a comma-separated selection. Format always runs."
+    required: false
+    default: all
+  fail-on-block:
+    description: "Fail when validation returns BLOCK. Other errors always fail."
+    required: false
+    default: "true"
+  sarif:
+    description: "Write a local SARIF file with repository-relative locations and rule identifiers."
+    required: false
+    default: "false"
+
+outputs:
+  gate:
+    description: "ALLOW, BLOCK or HOLD for a recognized CLI assessment."
+    value: ${{ steps.assess.outputs.gate }}
+  exit-code:
+    description: "Original CLI exit code for a recognized assessment."
+    value: ${{ steps.assess.outputs.exit-code }}
+  report-path:
+    description: "Path to the local JSON summary under the runner temporary directory."
+    value: ${{ steps.assess.outputs.report-path }}
+  sarif-path:
+    description: "Path to the optional SARIF file for completed checks."
+    value: ${{ steps.assess.outputs.sarif-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Validate the SBOM
+      id: assess
+      shell: bash
+      env:
+        EHBOM_SBOM: ${{ inputs.sbom }}
+        EHBOM_PROFILE: ${{ inputs.profile }}
+        EHBOM_FAIL_ON_BLOCK: ${{ inputs.fail-on-block }}
+        EHBOM_SARIF: ${{ inputs.sarif }}
+      run: |
+        if [[ "$RUNNER_OS" == Windows ]]; then
+          python -I "$GITHUB_ACTION_PATH/action.py"
+        else
+          python3 -I "$GITHUB_ACTION_PATH/action.py"
+        fi

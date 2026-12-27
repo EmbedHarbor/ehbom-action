@@ -1,0 +1,1 @@
+{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"metadata":{"tools":{"components":[{"type":"application","name":"Example Writer"}]}},"components":[{"type":"library","name":"sample","version":"1.0.0","purl":"pkg:npm/sample@1.0.0","bom-ref":"sample"}]}
