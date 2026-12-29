@@ -5,6 +5,12 @@
 
 Run [ehbom](https://github.com/EmbedHarbor/ehbom) on a CycloneDX JSON or SPDX JSON / JSON-LD file in a pull request. Review the decision, profile results and check counts in the GitHub job summary. The action reads one file on the runner and leaves it unchanged.
 
+## See a completed check before setting up CI
+
+In this [example run](https://github.com/EmbedHarbor/ehbom/actions/runs/52205852837), both firmware SBOMs pass the action's format checks. A separate `jq` step in the [workflow](https://github.com/EmbedHarbor/ehbom/blob/main/.github/workflows/firmware-example.yml) shows that the newer SBOM no longer lists the bootloader. The workflow also verifies that both files return `BLOCK` when all profiles run in advisory mode.
+
+[Review the comparison without signing up or uploading files](https://embedharbor.com/examples/firmware-sbom-diff/?utm_source=github&utm_medium=referral&utm_campaign=release_review&utm_content=action) · [Join the five-team trial](https://github.com/EmbedHarbor/ehbom/discussions/17)
+
 ## Check a pull request
 
 Save this workflow as `.github/workflows/sbom.yml`. For a first run, copy [the synthetic example](https://github.com/EmbedHarbor/ehbom-action/blob/main/tests/author.json) to `sbom.cdx.json` in your repository root. The workflow checks the format of this file on each pull request.
